@@ -1,0 +1,1976 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>柔柔的云端冒险 · 蝴蝶与彩虹</title>
+<style>
+  :root {
+    --pink: #ff85c0;
+    --purple: #9b6bff;
+    --sky: #5cc8ff;
+    --gold: #ffd24c;
+    --mint: #5ce6b8;
+    --ink: #3b2458;
+    --glass: rgba(255, 255, 255, 0.86);
+    --glass-border: rgba(255, 255, 255, 0.95);
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    background: linear-gradient(180deg, #b8e1ff 0%, #f9d6ff 100%);
+    color: var(--ink);
+  }
+
+  #game-wrap {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  #gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+
+  /* HUD */
+  .hud {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .hud-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+  }
+
+  .pill {
+    background: var(--glass);
+    border: 2px solid var(--glass-border);
+    border-radius: 999px;
+    padding: 6px 14px;
+    box-shadow: 0 6px 18px rgba(96, 56, 150, 0.14);
+    backdrop-filter: blur(8px);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--ink);
+  }
+
+  .pill-score {
+    font-size: 16px;
+    color: #6b2fb3;
+  }
+
+  .pill-combo {
+    background: linear-gradient(135deg, #ff7eb3, #ffb347);
+    color: #fff;
+    border-color: #fff;
+    transform: scale(1);
+    transition: transform 0.15s ease;
+    display: none;
+  }
+
+  .pill-combo.active {
+    display: inline-flex;
+  }
+
+  .hearts {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 2px solid var(--glass-border);
+    background: var(--glass);
+    box-shadow: 0 6px 16px rgba(96, 56, 150, 0.16);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    color: var(--ink);
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+
+  .icon-btn:hover {
+    transform: translateY(-1px) scale(1.04);
+    background: #fff;
+  }
+
+  .icon-btn:active {
+    transform: scale(0.95);
+  }
+
+  /* Bottom Controls & Rainbow Meter */
+  .bottom-bar {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .meter-card {
+    background: var(--glass);
+    border: 2px solid var(--glass-border);
+    border-radius: 20px;
+    padding: 8px 14px;
+    min-width: 190px;
+    max-width: 260px;
+    box-shadow: 0 8px 22px rgba(96, 56, 150, 0.16);
+    backdrop-filter: blur(8px);
+    pointer-events: auto;
+  }
+
+  .meter-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 800;
+    margin-bottom: 5px;
+    color: #5c328a;
+  }
+
+  .meter-track {
+    width: 100%;
+    height: 12px;
+    background: rgba(155, 107, 255, 0.18);
+    border-radius: 999px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .meter-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #ff6b9d, #ffbe55, #6be585, #56ccf2, #b37feb);
+    transition: width 0.1s linear;
+  }
+
+  .buff-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+    min-height: 20px;
+  }
+
+  .buff-tag {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(155, 107, 255, 0.16);
+    color: #5c328a;
+  }
+
+  .action-buttons {
+    display: flex;
+    gap: 10px;
+    pointer-events: auto;
+  }
+
+  .touch-btn {
+    border: 3px solid #fff;
+    border-radius: 999px;
+    padding: 12px 18px;
+    font-weight: 800;
+    font-size: 15px;
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 8px 22px rgba(90, 44, 148, 0.28);
+    transition: transform 0.1s ease, filter 0.15s ease, opacity 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .touch-btn:active {
+    transform: scale(0.94);
+  }
+
+  .btn-fly {
+    background: linear-gradient(135deg, #62c2ff, #9b6bff);
+  }
+
+  .btn-dash {
+    background: linear-gradient(135deg, #ff6b9d, #ffb84d, #56ccf2);
+    opacity: 0.6;
+  }
+
+  .btn-dash.ready {
+    opacity: 1;
+    animation: pulseGlow 1.2s infinite ease-in-out;
+  }
+
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 118, 178, 0.55), 0 8px 22px rgba(90, 44, 148, 0.28); }
+    50% { box-shadow: 0 0 0 10px rgba(255, 118, 178, 0), 0 8px 26px rgba(255, 118, 178, 0.55); }
+  }
+
+  /* Overlays */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(45, 22, 82, 0.34);
+    backdrop-filter: blur(6px);
+    z-index: 20;
+    transition: opacity 0.22s ease;
+  }
+
+  .overlay.hidden {
+    display: none;
+  }
+
+  .modal {
+    width: 100%;
+    max-width: 540px;
+    max-height: 92vh;
+    overflow-y: auto;
+    background: rgba(255, 255, 255, 0.94);
+    border: 3px solid #fff;
+    border-radius: 28px;
+    padding: 24px 22px;
+    box-shadow: 0 20px 50px rgba(74, 34, 128, 0.28);
+    text-align: center;
+  }
+
+  .badge-top {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #ffe0f0, #e6e0ff);
+    color: #7c3aed;
+    font-size: 12px;
+    font-weight: 800;
+    margin-bottom: 8px;
+  }
+
+  .modal h1 {
+    margin: 0 0 6px;
+    font-size: clamp(24px, 4.5vw, 32px);
+    background: linear-gradient(90deg, #ff5ea8, #8c52ff, #2bb3ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    letter-spacing: 0.5px;
+  }
+
+  .modal p.sub {
+    margin: 0 0 18px;
+    font-size: 14px;
+    color: #6b548a;
+    line-height: 1.5;
+  }
+
+  .pony-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .pony-card {
+    border: 2.5px solid #eadcff;
+    border-radius: 18px;
+    padding: 12px 8px;
+    background: #fcfaff;
+    cursor: pointer;
+    transition: transform 0.14s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    text-align: center;
+  }
+
+  .pony-card:hover {
+    transform: translateY(-2px);
+    border-color: #c29dff;
+  }
+
+  .pony-card.selected {
+    border-color: #ff69b4;
+    background: linear-gradient(180deg, #fff5fb 0%, #f5f0ff 100%);
+    box-shadow: 0 8px 20px rgba(255, 105, 180, 0.22);
+  }
+
+  .pony-swatch {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    margin: 0 auto 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    border: 3px solid #fff;
+    box-shadow: 0 4px 10px rgba(80, 40, 120, 0.16);
+  }
+
+  .pony-name {
+    font-weight: 800;
+    font-size: 14px;
+    color: var(--ink);
+    margin-bottom: 3px;
+  }
+
+  .pony-perk {
+    font-size: 11px;
+    color: #715896;
+    line-height: 1.35;
+  }
+
+  .controls-hint {
+    background: #f6f1ff;
+    border-radius: 16px;
+    padding: 10px 14px;
+    font-size: 12.5px;
+    color: #5c4282;
+    margin-bottom: 18px;
+    line-height: 1.6;
+  }
+
+  .primary-btn {
+    border: none;
+    border-radius: 999px;
+    padding: 13px 32px;
+    font-size: 16px;
+    font-weight: 800;
+    color: #fff;
+    background: linear-gradient(135deg, #ff63a5, #8c52ff);
+    box-shadow: 0 10px 24px rgba(140, 82, 255, 0.34);
+    cursor: pointer;
+    transition: transform 0.14s ease, box-shadow 0.14s ease;
+  }
+
+  .primary-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 28px rgba(140, 82, 255, 0.42);
+  }
+
+  .primary-btn:active {
+    transform: scale(0.96);
+  }
+
+  .secondary-btn {
+    border: 2px solid #d7c4ff;
+    border-radius: 999px;
+    padding: 11px 22px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #6b3eb3;
+    background: #fff;
+    cursor: pointer;
+    transition: background 0.14s ease;
+  }
+
+  .secondary-btn:hover {
+    background: #f7f2ff;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin: 16px 0 20px;
+  }
+
+  .stat-box {
+    background: #f8f3ff;
+    border-radius: 16px;
+    padding: 12px 8px;
+  }
+
+  .stat-val {
+    font-size: 22px;
+    font-weight: 900;
+    color: #7c3aed;
+  }
+
+  .stat-lbl {
+    font-size: 12px;
+    color: #78609a;
+    margin-top: 2px;
+  }
+
+  .btn-row {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  @media (max-width: 520px) {
+    .pony-grid {
+      grid-template-columns: 1fr;
+    }
+    .pony-card {
+      display: flex;
+      align-items: center;
+      text-align: left;
+      gap: 12px;
+      padding: 10px 12px;
+    }
+    .pony-swatch {
+      margin: 0;
+      flex-shrink: 0;
+    }
+    .meter-card {
+      min-width: 145px;
+      padding: 7px 10px;
+    }
+    .touch-btn {
+      padding: 10px 14px;
+      font-size: 14px;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="game-wrap">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Top HUD -->
+  <div class="hud">
+    <div class="hud-group">
+      <div class="pill pill-score">✨ <span id="scoreText">0</span></div>
+      <div class="pill">☁️ <span id="distText">0</span>m</div>
+      <div class="pill pill-combo" id="comboPill">连击 x<span id="comboText">1</span></div>
+    </div>
+    <div class="hud-group">
+      <div class="pill"><span class="hearts" id="heartsText">❤️❤️❤️</span></div>
+      <button class="icon-btn" id="btnMute" title="开关音效" aria-label="开关音效">🔊</button>
+      <button class="icon-btn" id="btnPause" title="暂停游戏" aria-label="暂停游戏">⏸️</button>
+    </div>
+  </div>
+
+  <!-- Bottom HUD -->
+  <div class="bottom-bar">
+    <div class="meter-card">
+      <div class="meter-label">
+        <span>🌈 彩虹音爆能量</span>
+        <span id="dashPct">0%</span>
+      </div>
+      <div class="meter-track">
+        <div class="meter-fill" id="dashFill"></div>
+      </div>
+      <div class="buff-row" id="buffRow"></div>
+    </div>
+
+    <div class="action-buttons">
+      <button class="touch-btn btn-fly" id="btnFly">🪽 振翅飞行</button>
+      <button class="touch-btn btn-dash" id="btnDash">🌈 彩虹冲刺</button>
+    </div>
+  </div>
+
+  <!-- Start / Character Select Overlay -->
+  <div class="overlay" id="startOverlay">
+    <div class="modal">
+      <div class="badge-top">🦋 柔柔主角同人 · 网页跑酷原型</div>
+      <h1>柔柔的云端冒险</h1>
+      <p class="sub">和温柔善良的柔柔（Fluttershy）一起在彩虹云端飞翔！收集魔法星星与友谊水晶，蓄满能量释放蝴蝶彩虹冲刺，温柔净化雷暴乌云。</p>
+
+      <div class="pony-grid" id="ponyGrid">
+        <div class="pony-card selected" data-pony="fluttershy">
+          <div class="pony-swatch" style="background: linear-gradient(135deg, #fff0a6, #ffb5d3);">🦋</div>
+          <div>
+            <div class="pony-name">柔柔 · 主角飞马</div>
+            <div class="pony-perk">4 颗善良爱心 + 蝴蝶伴飞，磁力更广</div>
+          </div>
+        </div>
+        <div class="pony-card" data-pony="skyburst">
+          <div class="pony-swatch" style="background: linear-gradient(135deg, #7ad7ff, #ff7eb3);">⚡</div>
+          <div>
+            <div class="pony-name">云虹 · 飞马伙伴</div>
+            <div class="pony-perk">彩虹冲刺更持久，飞行速度轻快</div>
+          </div>
+        </div>
+        <div class="pony-card" data-pony="starlight">
+          <div class="pony-swatch" style="background: linear-gradient(135deg, #c59bff, #ffd670);">🌟</div>
+          <div>
+            <div class="pony-name">星糖 · 翼角马</div>
+            <div class="pony-perk">自带星光磁力，更容易吸取周边星星</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-hint">
+        <strong>操作方式：</strong>按住 <strong>空格 / W / ↑</strong> 或长按屏幕 <strong>振翅爬升与滑翔</strong>；能量满后按 <strong>Shift / D / →</strong> 或点右下角按钮释放 <strong>彩虹音爆</strong>！
+      </div>
+
+      <div class="btn-row">
+        <button class="primary-btn" id="btnStart">起飞出发 ✨</button>
+      </div>
+      <p class="sub" style="margin: 12px 0 0; font-size: 12px;">历史最高分：<strong id="bestStartText">0</strong></p>
+    </div>
+  </div>
+
+  <!-- Pause Overlay -->
+  <div class="overlay hidden" id="pauseOverlay">
+    <div class="modal" style="max-width: 380px;">
+      <h1>云端小憩</h1>
+      <p class="sub">小马正在棉花糖云上休息一会儿~</p>
+      <div class="btn-row">
+        <button class="primary-btn" id="btnResume">继续飞翔</button>
+        <button class="secondary-btn" id="btnBackMenu">更换小马</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Overlay -->
+  <div class="overlay hidden" id="overOverlay">
+    <div class="modal" style="max-width: 440px;">
+      <div class="badge-top" id="overBadge">🌈 精彩飞行！</div>
+      <h1>本轮飞行结算</h1>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-val" id="overScore">0</div>
+          <div class="stat-lbl">本轮得分</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="overDist">0m</div>
+          <div class="stat-lbl">飞行距离</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="overBest">0</div>
+          <div class="stat-lbl">最高纪录</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="primary-btn" id="btnRestart">再飞一次 ✨</button>
+        <button class="secondary-btn" id="btnChangePony">更换小马</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // UI refs
+  const scoreText = document.getElementById('scoreText');
+  const distText = document.getElementById('distText');
+  const comboPill = document.getElementById('comboPill');
+  const comboText = document.getElementById('comboText');
+  const heartsText = document.getElementById('heartsText');
+  const dashPct = document.getElementById('dashPct');
+  const dashFill = document.getElementById('dashFill');
+  const buffRow = document.getElementById('buffRow');
+  const btnMute = document.getElementById('btnMute');
+  const btnPause = document.getElementById('btnPause');
+  const btnFly = document.getElementById('btnFly');
+  const btnDash = document.getElementById('btnDash');
+  const startOverlay = document.getElementById('startOverlay');
+  const pauseOverlay = document.getElementById('pauseOverlay');
+  const overOverlay = document.getElementById('overOverlay');
+  const bestStartText = document.getElementById('bestStartText');
+  const overBadge = document.getElementById('overBadge');
+  const overScore = document.getElementById('overScore');
+  const overDist = document.getElementById('overDist');
+  const overBest = document.getElementById('overBest');
+
+  // Pony definitions
+  const PONIES = {
+    skyburst: {
+      name: '云虹',
+      body: '#88dcff',
+      outline: '#2b78b8',
+      belly: '#c2eeff',
+      wing: '#b8ecff',
+      mane: ['#ff5e99', '#ffbe4f', '#6be585', '#54c6ff', '#a86bff'],
+      eye: '#c8347c',
+      hasHorn: false,
+      mark: 'bolt',
+      maxHearts: 3,
+      dashDuration: 3.1,
+      magnetRadius: 95,
+      baseSpeed: 310
+    },
+    starlight: {
+      name: '星糖',
+      body: '#d8b4ff',
+      outline: '#6b3fa0',
+      belly: '#eeddff',
+      wing: '#e9d4ff',
+      mane: ['#ff7ec6', '#ffe07d', '#9b6bff'],
+      eye: '#4b2d8f',
+      hasHorn: true,
+      mark: 'star',
+      maxHearts: 3,
+      dashDuration: 2.5,
+      magnetRadius: 175,
+      baseSpeed: 295
+    },
+    fluttershy: {
+      name: '柔柔',
+      body: '#fff2a8',
+      outline: '#d4a34d',
+      belly: '#fff9d6',
+      wing: '#fff5bd',
+      mane: ['#ffb5d3', '#ff96c2', '#ffd1e6'],
+      eye: '#2ba695',
+      hasHorn: false,
+      mark: 'butterfly',
+      longMane: true,
+      maxHearts: 4,
+      dashDuration: 2.9,
+      magnetRadius: 135,
+      baseSpeed: 292
+    }
+  };
+
+  // Safe localStorage
+  const STORAGE_KEY = 'rainbow_pony_dash_best_v1';
+  function loadBest() {
+    try {
+      const v = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10);
+      return Number.isFinite(v) ? v : 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+  function saveBest(val) {
+    try {
+      localStorage.setItem(STORAGE_KEY, String(Math.floor(val)));
+    } catch (_) {}
+  }
+
+  // Synthesized Web Audio
+  const audio = {
+    ctx: null,
+    muted: false,
+    bgmTimer: null,
+    step: 0,
+    ensure() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+    },
+    tone(freq, duration, type = 'sine', vol = 0.08, slideTo = null) {
+      if (this.muted) return;
+      this.ensure();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    },
+    playCollect(combo) {
+      const notes = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66];
+      const f = notes[Math.min(combo, notes.length - 1)];
+      this.tone(f, 0.16, 'triangle', 0.09, f * 1.15);
+    },
+    playCrystal() {
+      this.tone(783.99, 0.18, 'sine', 0.1, 1174.66);
+      setTimeout(() => this.tone(1046.5, 0.24, 'triangle', 0.09, 1567.98), 60);
+    },
+    playFlap() {
+      this.tone(260, 0.09, 'sine', 0.045, 420);
+    },
+    playBounce() {
+      this.tone(330, 0.2, 'sine', 0.09, 680);
+    },
+    playDash() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        setTimeout(() => this.tone(f, 0.32, 'triangle', 0.08, f * 1.25), i * 45);
+      });
+    },
+    playSmash() {
+      this.tone(220, 0.16, 'sawtooth', 0.07, 90);
+      this.tone(660, 0.14, 'triangle', 0.07, 990);
+    },
+    playHit() {
+      this.tone(240, 0.22, 'sawtooth', 0.08, 110);
+    },
+    startBgm() {
+      this.stopBgm();
+      const melody = [523.25, 659.25, 783.99, 659.25, 880, 783.99, 659.25, 587.33,
+                      523.25, 587.33, 659.25, 783.99, 1046.5, 880, 783.99, 659.25];
+      this.bgmTimer = setInterval(() => {
+        if (this.muted || state.phase !== 'playing') return;
+        const f = melody[this.step % melody.length];
+        this.tone(f, 0.22, 'sine', 0.025);
+        this.step++;
+      }, 280);
+    },
+    stopBgm() {
+      if (this.bgmTimer) {
+        clearInterval(this.bgmTimer);
+        this.bgmTimer = null;
+      }
+    }
+  };
+
+  // Game state
+  let W = 960;
+  let H = 540;
+  let dpr = 1;
+  let rafId = null;
+  let lastTime = 0;
+
+  const state = {
+    phase: 'menu', // menu | playing | paused | gameover
+    selectedPony: 'fluttershy',
+    bestScore: loadBest(),
+    score: 0,
+    distance: 0,
+    speed: 300,
+    combo: 0,
+    comboTimer: 0,
+    hearts: 3,
+    maxHearts: 3,
+    dashEnergy: 0, // 0..100
+    dashTime: 0,
+    invulnTime: 0,
+    magnetTime: 0,
+    shield: false,
+    shakeTime: 0,
+    bgScroll: 0,
+    time: 0,
+    holdingFly: false,
+    flapCooldown: 0,
+    pony: {
+      x: 160,
+      y: 240,
+      vy: 0,
+      onGround: false,
+      wingPhase: 0,
+      runPhase: 0,
+      blinkTimer: 2.5,
+      tilt: 0
+    },
+    platforms: [],
+    items: [],
+    hazards: [],
+    particles: [],
+    trail: [],
+    popups: [],
+    bgClouds: [],
+    spawnPlatX: 0,
+    spawnHazardTimer: 1.5
+  };
+
+  bestStartText.textContent = state.bestScore;
+
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    W = Math.max(320, Math.floor(rect.width));
+    H = Math.max(360, Math.floor(rect.height));
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    state.pony.x = Math.min(190, Math.max(92, W * 0.2));
+    if (state.bgClouds.length === 0) initBgClouds();
+    render();
+  }
+
+  function initBgClouds() {
+    state.bgClouds = [];
+    for (let i = 0; i < 12; i++) {
+      state.bgClouds.push({
+        x: Math.random() * W * 1.4,
+        y: 40 + Math.random() * (H * 0.65),
+        scale: 0.55 + Math.random() * 1.1,
+        speed: 18 + Math.random() * 35,
+        alpha: 0.35 + Math.random() * 0.4
+      });
+    }
+  }
+
+  function resetGame() {
+    const p = PONIES[state.selectedPony];
+    state.score = 0;
+    state.distance = 0;
+    state.speed = p.baseSpeed;
+    state.combo = 0;
+    state.comboTimer = 0;
+    state.maxHearts = p.maxHearts;
+    state.hearts = p.maxHearts;
+    state.dashEnergy = 30;
+    state.dashTime = 0;
+    state.invulnTime = 0;
+    state.magnetTime = 0;
+    state.shield = false;
+    state.shakeTime = 0;
+    state.holdingFly = false;
+    state.flapCooldown = 0;
+
+    state.pony.x = Math.min(190, Math.max(92, W * 0.2));
+    state.pony.y = H * 0.45;
+    state.pony.vy = 0;
+    state.pony.onGround = false;
+    state.pony.wingPhase = 0;
+    state.pony.runPhase = 0;
+    state.pony.tilt = 0;
+
+    state.platforms = [];
+    state.items = [];
+    state.hazards = [];
+    state.particles = [];
+    state.trail = [];
+    state.popups = [];
+    state.spawnHazardTimer = 1.8;
+
+    // Initial welcoming cloud deck
+    const baseY = Math.min(H - 120, Math.max(H * 0.68, 280));
+    state.platforms.push({ x: 20, y: baseY, w: 360, h: 36, kind: 'normal' });
+    state.spawnPlatX = 420;
+    while (state.spawnPlatX < W + 400) {
+      spawnPlatformSegment();
+    }
+    syncHUD();
+  }
+
+  function spawnPlatformSegment() {
+    const gap = 85 + Math.random() * 115;
+    const x = state.spawnPlatX + gap;
+    const w = 135 + Math.random() * 155;
+    const minY = Math.max(150, H * 0.36);
+    const maxY = Math.min(H - 95, H * 0.8);
+    const y = minY + Math.random() * (maxY - minY);
+
+    const r = Math.random();
+    let kind = 'normal';
+    if (r < 0.2) kind = 'rainbow';
+    else if (r < 0.36) kind = 'bouncy';
+
+    state.platforms.push({ x, y, w, h: 34, kind });
+
+    // Spawn arc of stars above platform
+    const count = 3 + Math.floor(Math.random() * 4);
+    const arcHeight = 36 + Math.random() * 45;
+    for (let i = 0; i < count; i++) {
+      const t = count === 1 ? 0.5 : i / (count - 1);
+      const sx = x + 22 + t * (w - 44);
+      const sy = y - 42 - Math.sin(t * Math.PI) * arcHeight;
+      const isCrystal = (i === Math.floor(count / 2) && Math.random() < 0.42);
+      state.items.push({
+        x: sx,
+        y: sy,
+        kind: isCrystal ? 'crystal' : 'star',
+        r: isCrystal ? 15 : 11,
+        bob: Math.random() * Math.PI * 2
+      });
+    }
+
+    // Occasional high-sky bonus powerup
+    if (Math.random() < 0.24) {
+      const pr = Math.random();
+      let pKind = 'magnet';
+      if (pr < 0.35) pKind = 'shield';
+      else if (pr < 0.6 && state.hearts < state.maxHearts) pKind = 'heart';
+      state.items.push({
+        x: x + w * 0.5,
+        y: Math.max(85, y - 135 - Math.random() * 45),
+        kind: pKind,
+        r: 17,
+        bob: Math.random() * Math.PI * 2
+      });
+    }
+
+    state.spawnPlatX = x + w;
+  }
+
+  function spawnHazard() {
+    const kind = Math.random() < 0.68 ? 'storm' : 'vortex';
+    const y = 85 + Math.random() * (H - 220);
+    state.hazards.push({
+      x: W + 90,
+      y,
+      baseY: y,
+      r: kind === 'storm' ? 30 : 24,
+      kind,
+      phase: Math.random() * Math.PI * 2,
+      speedMul: kind === 'vortex' ? 1.18 : 1.0
+    });
+  }
+
+  function burstParticles(x, y, colors, count = 12, speed = 180) {
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const spd = speed * (0.4 + Math.random() * 0.8);
+      state.particles.push({
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        size: 3 + Math.random() * 4.5,
+        color: colors[i % colors.length],
+        life: 0.45 + Math.random() * 0.35,
+        maxLife: 0.8,
+        shape: Math.random() < 0.5 ? 'star' : 'circle'
+      });
+    }
+  }
+
+  function addPopup(x, y, text, color = '#7c3aed') {
+    state.popups.push({ x, y, text, color, life: 0.85, maxLife: 0.85 });
+  }
+
+  function triggerDash() {
+    if (state.phase !== 'playing') return;
+    if (state.dashEnergy < 100 || state.dashTime > 0) return;
+    const p = PONIES[state.selectedPony];
+    state.dashEnergy = 0;
+    state.dashTime = p.dashDuration;
+    state.shakeTime = 0.28;
+    audio.playDash();
+    burstParticles(state.pony.x, state.pony.y, ['#ff5e99', '#ffbe4f', '#6be585', '#54c6ff', '#a86bff'], 28, 320);
+    addPopup(state.pony.x + 20, state.pony.y - 38, state.selectedPony === 'fluttershy' ? '🦋 蝴蝶暖风冲刺！' : '🌈 彩虹音爆！', '#ff4d94');
+    syncHUD();
+  }
+
+  function takeDamage() {
+    if (state.invulnTime > 0 || state.dashTime > 0) return;
+    if (state.shield) {
+      state.shield = false;
+      state.invulnTime = 1.2;
+      audio.playBounce();
+      burstParticles(state.pony.x, state.pony.y, ['#7ce8ff', '#ffffff', '#b388ff'], 18, 220);
+      addPopup(state.pony.x, state.pony.y - 36, '护盾抵挡！', '#2b95ff');
+      syncHUD();
+      return;
+    }
+    state.hearts--;
+    state.combo = 0;
+    state.comboTimer = 0;
+    state.invulnTime = 1.5;
+    state.shakeTime = 0.3;
+    audio.playHit();
+    burstParticles(state.pony.x, state.pony.y, ['#ff6b8b', '#ffb8d1', '#ffd6e5'], 16, 200);
+    addPopup(state.pony.x, state.pony.y - 36, '哎呀！-1❤️', '#e11d48');
+    syncHUD();
+
+    if (state.hearts <= 0) {
+      endGame();
+    }
+  }
+
+  function endGame() {
+    state.phase = 'gameover';
+    state.holdingFly = false;
+    audio.stopBgm();
+    const finalScore = Math.floor(state.score);
+    const isNewBest = finalScore > state.bestScore;
+    if (isNewBest) {
+      state.bestScore = finalScore;
+      saveBest(finalScore);
+    }
+    overBadge.textContent = isNewBest ? '👑 刷新最高纪录！' : '🌈 精彩飞行！';
+    overScore.textContent = finalScore;
+    overDist.textContent = `${Math.floor(state.distance)}m`;
+    overBest.textContent = state.bestScore;
+    bestStartText.textContent = state.bestScore;
+    overOverlay.classList.remove('hidden');
+  }
+
+  function syncHUD() {
+    scoreText.textContent = Math.floor(state.score);
+    distText.textContent = Math.floor(state.distance);
+    if (state.combo >= 2) {
+      comboPill.classList.add('active');
+      comboText.textContent = Math.min(5, 1 + Math.floor(state.combo / 4));
+    } else {
+      comboPill.classList.remove('active');
+    }
+    let hStr = '';
+    for (let i = 0; i < state.maxHearts; i++) {
+      hStr += i < state.hearts ? '❤️' : '🤍';
+    }
+    heartsText.textContent = hStr;
+
+    const pct = state.dashTime > 0
+      ? Math.round((state.dashTime / PONIES[state.selectedPony].dashDuration) * 100)
+      : Math.round(state.dashEnergy);
+    dashPct.textContent = state.dashTime > 0 ? '冲刺中!' : `${pct}%`;
+    dashFill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+
+    if (state.dashEnergy >= 100 && state.dashTime <= 0) {
+      btnDash.classList.add('ready');
+    } else {
+      btnDash.classList.remove('ready');
+    }
+
+    const buffs = [];
+    if (state.shield) buffs.push('<span class="buff-tag">🫧 星光护盾</span>');
+    if (state.magnetTime > 0) buffs.push(`<span class="buff-tag">🧲 磁力 ${state.magnetTime.toFixed(1)}s</span>`);
+    if (state.dashTime > 0) buffs.push(`<span class="buff-tag">🌈 无敌音爆 ${state.dashTime.toFixed(1)}s</span>`);
+    buffRow.innerHTML = buffs.join('');
+  }
+
+  function update(dt) {
+    state.time += dt;
+    // Animate background clouds even on menu
+    for (const c of state.bgClouds) {
+      c.x -= c.speed * dt * (state.phase === 'playing' ? 1.5 : 0.7);
+      if (c.x < -160) {
+        c.x = W + 140;
+        c.y = 40 + Math.random() * (H * 0.65);
+      }
+    }
+
+    if (state.phase !== 'playing') {
+      state.pony.wingPhase += dt * 7;
+      return;
+    }
+
+    const pCfg = PONIES[state.selectedPony];
+    const dashBoost = state.dashTime > 0 ? 1.75 : 1.0;
+    state.speed = Math.min(540, pCfg.baseSpeed + state.distance * 0.14) * dashBoost;
+    const dx = state.speed * dt;
+    state.distance += dx / 28;
+    state.score += dt * (state.dashTime > 0 ? 32 : 8);
+    state.bgScroll += dx * 0.18;
+
+    if (state.dashTime > 0) state.dashTime = Math.max(0, state.dashTime - dt);
+    if (state.invulnTime > 0) state.invulnTime = Math.max(0, state.invulnTime - dt);
+    if (state.magnetTime > 0) state.magnetTime = Math.max(0, state.magnetTime - dt);
+    if (state.shakeTime > 0) state.shakeTime = Math.max(0, state.shakeTime - dt);
+    if (state.flapCooldown > 0) state.flapCooldown = Math.max(0, state.flapCooldown - dt);
+
+    if (state.comboTimer > 0) {
+      state.comboTimer -= dt;
+      if (state.comboTimer <= 0) state.combo = 0;
+    }
+
+    // Pony physics
+    const pony = state.pony;
+    const prevY = pony.y;
+    if (state.dashTime > 0) {
+      // Smooth flight steering during dash
+      const targetVy = state.holdingFly ? -210 : 75;
+      pony.vy += (targetVy - pony.vy) * Math.min(1, dt * 8);
+      pony.wingPhase += dt * 22;
+    } else if (state.holdingFly) {
+      pony.vy -= 1420 * dt;
+      if (pony.vy < -340) pony.vy = -340;
+      pony.wingPhase += dt * 19;
+      if (state.flapCooldown <= 0) {
+        audio.playFlap();
+        state.flapCooldown = 0.24;
+      }
+    } else {
+      pony.vy += 1080 * dt;
+      if (pony.vy > 520) pony.vy = 520;
+      pony.wingPhase += dt * (pony.onGround ? 5 : 10);
+    }
+
+    pony.y += pony.vy * dt;
+    pony.onGround = false;
+
+    // Ceiling & floor bounds
+    if (pony.y < 52) {
+      pony.y = 52;
+      if (pony.vy < 0) pony.vy = 0;
+    }
+    if (pony.y > H - 48) {
+      // Soft cloud safety cushion at bottom with gentle bounce + damage if not dashing
+      pony.y = H - 48;
+      pony.vy = -420;
+      if (state.dashTime <= 0) {
+        takeDamage();
+      }
+    }
+
+    // Platform updates & landing
+    for (const pl of state.platforms) {
+      pl.x -= dx;
+      const withinX = pony.x + 18 > pl.x && pony.x - 18 < pl.x + pl.w;
+      const feetPrev = prevY + 24;
+      const feetNow = pony.y + 24;
+      if (withinX && pony.vy >= 0 && feetPrev <= pl.y + 14 && feetNow >= pl.y) {
+        pony.y = pl.y - 24;
+        if (pl.kind === 'bouncy') {
+          pony.vy = -520;
+          audio.playBounce();
+          burstParticles(pony.x, pl.y, ['#ff85c0', '#fff', '#ffd24c'], 10, 150);
+          addPopup(pony.x, pl.y - 20, '弹跳云！', '#ff63a5');
+        } else {
+          pony.vy = 0;
+          pony.onGround = true;
+          pony.runPhase += dt * 16;
+          if (pl.kind === 'rainbow' && !pl.boosted) {
+            pl.boosted = true;
+            state.dashEnergy = Math.min(100, state.dashEnergy + 14);
+            state.score += 30;
+            audio.playCollect(state.combo + 2);
+            burstParticles(pony.x, pl.y, ['#ff5e99', '#ffbe4f', '#6be585', '#54c6ff', '#a86bff'], 14, 190);
+            addPopup(pony.x, pl.y - 25, '彩虹加速 +30', '#9b6bff');
+          }
+        }
+      }
+    }
+    state.platforms = state.platforms.filter(pl => pl.x + pl.w > -100);
+    state.spawnPlatX -= dx;
+    while (state.spawnPlatX < W + 380) {
+      spawnPlatformSegment();
+    }
+
+    // Rainbow ribbon trail
+    state.trail.push({
+      x: pony.x - 24,
+      y: pony.y + 2,
+      dash: state.dashTime > 0,
+      life: state.dashTime > 0 ? 0.55 : 0.34,
+      maxLife: state.dashTime > 0 ? 0.55 : 0.34
+    });
+    for (const tr of state.trail) {
+      tr.x -= dx;
+      tr.life -= dt;
+    }
+    state.trail = state.trail.filter(tr => tr.life > 0);
+
+    // Collectibles
+    const magR = (state.magnetTime > 0 || state.dashTime > 0) ? 260 : pCfg.magnetRadius;
+    for (let i = state.items.length - 1; i >= 0; i--) {
+      const it = state.items[i];
+      it.x -= dx;
+      it.bob += dt * 4.5;
+      const iy = it.y + Math.sin(it.bob) * 6;
+
+      const ddx = pony.x - it.x;
+      const ddy = pony.y - iy;
+      const dist = Math.hypot(ddx, ddy);
+
+      // Magnet pull for stars and crystals
+      if ((it.kind === 'star' || it.kind === 'crystal') && dist < magR && dist > 1) {
+        const pull = (state.magnetTime > 0 || state.dashTime > 0) ? 560 : 280;
+        it.x += (ddx / dist) * pull * dt;
+        it.y += (ddy / dist) * pull * dt;
+      }
+
+      if (dist < it.r + 28) {
+        const mult = Math.min(5, 1 + Math.floor(state.combo / 4));
+        if (it.kind === 'star') {
+          state.combo++;
+          state.comboTimer = 2.6;
+          state.score += 10 * mult;
+          state.dashEnergy = Math.min(100, state.dashEnergy + 4.5);
+          audio.playCollect(state.combo);
+          burstParticles(it.x, iy, ['#ffe066', '#fff6b3', '#ff9ecd'], 6, 120);
+        } else if (it.kind === 'crystal') {
+          state.combo += 2;
+          state.comboTimer = 3.0;
+          state.score += 50 * mult;
+          state.dashEnergy = Math.min(100, state.dashEnergy + 18);
+          audio.playCrystal();
+          burstParticles(it.x, iy, ['#ff7eb3', '#7ce8ff', '#d8b4ff', '#fff'], 14, 180);
+          addPopup(it.x, iy - 16, `+${50 * mult} 友谊水晶`, '#8c52ff');
+        } else if (it.kind === 'magnet') {
+          state.magnetTime = 7.0;
+          audio.playCrystal();
+          addPopup(it.x, iy - 16, '🧲 星光磁力！', '#2b95ff');
+        } else if (it.kind === 'shield') {
+          state.shield = true;
+          audio.playCrystal();
+          addPopup(it.x, iy - 16, '🫧 护盾开启！', '#0ea5e9');
+        } else if (it.kind === 'heart') {
+          state.hearts = Math.min(state.maxHearts, state.hearts + 1);
+          audio.playCrystal();
+          addPopup(it.x, iy - 16, '❤️ 生命回复！', '#ec4899');
+        }
+        state.items.splice(i, 1);
+      } else if (it.x < -60) {
+        state.items.splice(i, 1);
+      }
+    }
+
+    // Hazards
+    state.spawnHazardTimer -= dt;
+    if (state.spawnHazardTimer <= 0) {
+      spawnHazard();
+      const difficulty = Math.max(0.75, 2.2 - state.distance * 0.0022);
+      state.spawnHazardTimer = difficulty + Math.random() * 0.9;
+    }
+
+    for (let i = state.hazards.length - 1; i >= 0; i--) {
+      const hz = state.hazards[i];
+      hz.x -= dx * hz.speedMul;
+      hz.phase += dt * 3.5;
+      hz.y = hz.baseY + Math.sin(hz.phase) * (hz.kind === 'vortex' ? 28 : 12);
+
+      const dist = Math.hypot(pony.x - hz.x, pony.y - hz.y);
+      if (dist < hz.r + 22) {
+        if (state.dashTime > 0) {
+          // Smash storm cloud during rainbow dash!
+          state.score += 80;
+          state.shakeTime = 0.14;
+          audio.playSmash();
+          burstParticles(hz.x, hz.y, ['#ff5e99', '#ffbe4f', '#6be585', '#54c6ff', '#ffffff'], 20, 260);
+          addPopup(hz.x, hz.y - 20, state.selectedPony === 'fluttershy' ? '🦋 温柔净化 +80' : '💥 撞碎乌云 +80', '#ff5ea8');
+          state.hazards.splice(i, 1);
+        } else {
+          takeDamage();
+          state.hazards.splice(i, 1);
+        }
+      } else if (hz.x < -80) {
+        state.hazards.splice(i, 1);
+      }
+    }
+
+    // Particles & popups
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const pt = state.particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.life -= dt;
+      if (pt.life <= 0) state.particles.splice(i, 1);
+    }
+    for (let i = state.popups.length - 1; i >= 0; i--) {
+      const pop = state.popups[i];
+      pop.y -= 42 * dt;
+      pop.life -= dt;
+      if (pop.life <= 0) state.popups.splice(i, 1);
+    }
+
+    // Pony blink & tilt
+    pony.blinkTimer -= dt;
+    if (pony.blinkTimer < -0.14) pony.blinkTimer = 2.2 + Math.random() * 2.5;
+    const targetTilt = Math.max(-0.28, Math.min(0.26, pony.vy * 0.00065));
+    pony.tilt += (targetTilt - pony.tilt) * Math.min(1, dt * 10);
+
+    syncHUD();
+  }
+
+  // Drawing helpers
+  function drawStar(x, y, spikes, outerR, innerR, fill, stroke) {
+    ctx.beginPath();
+    for (let i = 0; i < spikes * 2; i++) {
+      const r = i % 2 === 0 ? outerR : innerR;
+      const a = (i * Math.PI) / spikes - Math.PI / 2;
+      const sx = x + Math.cos(a) * r;
+      const sy = y + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(sx, sy);
+      else ctx.lineTo(sx, sy);
+    }
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  }
+
+  function drawSky() {
+    // Smoothly shift sky palettes with distance
+    const cycle = (state.distance / 280) % 3;
+    let topC = '#9bd8ff', midC = '#e7d6ff', botC = '#ffdcf0';
+    if (cycle >= 1 && cycle < 2) {
+      topC = '#ffb6c1'; midC = '#ffdcb8'; botC = '#fff2cc';
+    } else if (cycle >= 2) {
+      topC = '#6953b8'; midC = '#b77de8'; botC = '#ffb8df';
+    }
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, topC);
+    g.addColorStop(0.55, midC);
+    g.addColorStop(1, botC);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    // Distant pastel rainbow arch
+    ctx.save();
+    ctx.globalAlpha = 0.28;
+    const arcX = W * 0.65 - (state.bgScroll * 0.12) % (W * 1.4) + W * 0.4;
+    const arcY = H * 0.92;
+    const rColors = ['#ff7eb3', '#ffbe55', '#fff07c', '#7ef2a6', '#72d4ff', '#b98cff'];
+    rColors.forEach((c, idx) => {
+      ctx.beginPath();
+      ctx.arc(arcX, arcY, 260 - idx * 14, Math.PI, 0);
+      ctx.strokeStyle = c;
+      ctx.lineWidth = 14;
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    // Distant fairytale castle silhouettes
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+    const castleSpacing = 520;
+    const offset = -(state.bgScroll * 0.25) % castleSpacing;
+    for (let cx = offset - castleSpacing; cx < W + castleSpacing; cx += castleSpacing) {
+      const base = H - 30;
+      ctx.beginPath();
+      ctx.moveTo(cx, base);
+      ctx.lineTo(cx, base - 90);
+      ctx.lineTo(cx + 16, base - 135);
+      ctx.lineTo(cx + 32, base - 90);
+      ctx.lineTo(cx + 46, base - 90);
+      ctx.lineTo(cx + 46, base - 140);
+      ctx.lineTo(cx + 68, base - 195);
+      ctx.lineTo(cx + 90, base - 140);
+      ctx.lineTo(cx + 90, base - 85);
+      ctx.lineTo(cx + 108, base - 120);
+      ctx.lineTo(cx + 126, base - 85);
+      ctx.lineTo(cx + 126, base);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Soft floating background clouds
+    for (const c of state.bgClouds) {
+      ctx.save();
+      ctx.globalAlpha = c.alpha;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, 24 * c.scale, 0, Math.PI * 2);
+      ctx.arc(c.x + 22 * c.scale, c.y - 10 * c.scale, 28 * c.scale, 0, Math.PI * 2);
+      ctx.arc(c.x + 48 * c.scale, c.y, 22 * c.scale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawPlatforms() {
+    for (const pl of state.platforms) {
+      ctx.save();
+      let fill = '#ffffff';
+      let stroke = '#d2c2ff';
+      let bottomShade = '#e9e0ff';
+      if (pl.kind === 'rainbow') {
+        const rg = ctx.createLinearGradient(pl.x, pl.y, pl.x + pl.w, pl.y);
+        rg.addColorStop(0, '#ff8fc4');
+        rg.addColorStop(0.25, '#ffd470');
+        rg.addColorStop(0.5, '#8af0b4');
+        rg.addColorStop(0.75, '#7cd8ff');
+        rg.addColorStop(1, '#c59bff');
+        fill = rg;
+        stroke = '#ffffff';
+        bottomShade = 'rgba(255,255,255,0.45)';
+      } else if (pl.kind === 'bouncy') {
+        fill = '#ffd6ec';
+        stroke = '#ff7eb3';
+        bottomShade = '#ffb5d8';
+      }
+
+      // Fluffy cloud puffs along platform
+      ctx.fillStyle = fill;
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      const puffs = Math.max(3, Math.floor(pl.w / 38));
+      const step = pl.w / puffs;
+      ctx.moveTo(pl.x + 12, pl.y + pl.h);
+      ctx.lineTo(pl.x + pl.w - 12, pl.y + pl.h);
+      ctx.quadraticCurveTo(pl.x + pl.w + 8, pl.y + pl.h, pl.x + pl.w + 4, pl.y + pl.h * 0.45);
+      for (let i = puffs - 1; i >= 0; i--) {
+        const px = pl.x + i * step + step * 0.5;
+        ctx.arc(px, pl.y + 12, step * 0.56, 0, Math.PI, true);
+      }
+      ctx.quadraticCurveTo(pl.x - 8, pl.y + pl.h, pl.x + 12, pl.y + pl.h);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Subtle inner highlight
+      ctx.fillStyle = bottomShade;
+      ctx.fillRect(pl.x + 16, pl.y + pl.h - 8, pl.w - 32, 4);
+      ctx.restore();
+    }
+  }
+
+  function drawItems() {
+    for (const it of state.items) {
+      const iy = it.y + Math.sin(it.bob) * 6;
+      ctx.save();
+      if (it.kind === 'star') {
+        ctx.shadowColor = 'rgba(255, 210, 76, 0.7)';
+        ctx.shadowBlur = 10;
+        drawStar(it.x, iy, 5, 13, 6, '#ffe169', '#e69b00');
+      } else if (it.kind === 'crystal') {
+        ctx.shadowColor = 'rgba(180, 120, 255, 0.8)';
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.moveTo(it.x, iy - 16);
+        ctx.lineTo(it.x + 12, iy);
+        ctx.lineTo(it.x, iy + 16);
+        ctx.lineTo(it.x - 12, iy);
+        ctx.closePath();
+        const cg = ctx.createLinearGradient(it.x - 10, iy - 14, it.x + 10, iy + 14);
+        cg.addColorStop(0, '#ff8ad4');
+        cg.addColorStop(0.5, '#c48bff');
+        cg.addColorStop(1, '#70dcff');
+        ctx.fillStyle = cg;
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      } else {
+        // Powerup bubble
+        ctx.beginPath();
+        ctx.arc(it.x, iy, 19, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+        ctx.fill();
+        ctx.strokeStyle = it.kind === 'heart' ? '#ff63a5' : (it.kind === 'shield' ? '#38bdf8' : '#a855f7');
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.font = '18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const icon = it.kind === 'heart' ? '❤️' : (it.kind === 'shield' ? '🫧' : '🧲');
+        ctx.fillText(icon, it.x, iy + 1);
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawHazards() {
+    for (const hz of state.hazards) {
+      ctx.save();
+      if (hz.kind === 'storm') {
+        // Grumpy storm cloud
+        ctx.fillStyle = '#5b527a';
+        ctx.strokeStyle = '#33294d';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(hz.x - 16, hz.y + 4, 18, 0, Math.PI * 2);
+        ctx.arc(hz.x + 2, hz.y - 8, 22, 0, Math.PI * 2);
+        ctx.arc(hz.x + 20, hz.y + 4, 17, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Flashing lightning spark
+        if (Math.sin(state.time * 14 + hz.phase) > -0.2) {
+          ctx.beginPath();
+          ctx.moveTo(hz.x + 2, hz.y + 12);
+          ctx.lineTo(hz.x - 6, hz.y + 26);
+          ctx.lineTo(hz.x + 2, hz.y + 26);
+          ctx.lineTo(hz.x - 4, hz.y + 40);
+          ctx.strokeStyle = '#ffe14d';
+          ctx.lineWidth = 3.5;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        }
+        // Angry cute eyes
+        ctx.fillStyle = '#ffd166';
+        ctx.beginPath();
+        ctx.arc(hz.x - 5, hz.y - 2, 3, 0, Math.PI * 2);
+        ctx.arc(hz.x + 9, hz.y - 2, 3, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Swirling dark wind vortex
+        ctx.translate(hz.x, hz.y);
+        ctx.rotate(state.time * 6);
+        for (let a = 0; a < 3; a++) {
+          ctx.rotate((Math.PI * 2) / 3);
+          ctx.beginPath();
+          ctx.arc(0, 0, 22, 0.2, 2.2);
+          ctx.strokeStyle = a === 0 ? '#7c3aed' : '#4c1d95';
+          ctx.lineWidth = 4;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.arc(0, 0, 7, 0, Math.PI * 2);
+        ctx.fillStyle = '#ddd6fe';
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawRainbowTrail() {
+    if (state.trail.length < 2) return;
+    const colors = PONIES[state.selectedPony].mane;
+    const bandCount = state.dashTime > 0 ? 5 : Math.min(3, colors.length);
+    const bandW = state.dashTime > 0 ? 6 : 4;
+
+    for (let b = 0; b < bandCount; b++) {
+      ctx.beginPath();
+      for (let i = 0; i < state.trail.length; i++) {
+        const pt = state.trail[i];
+        const yOff = (b - (bandCount - 1) / 2) * bandW;
+        if (i === 0) ctx.moveTo(pt.x, pt.y + yOff);
+        else ctx.lineTo(pt.x, pt.y + yOff);
+      }
+      ctx.strokeStyle = colors[b % colors.length];
+      ctx.lineWidth = bandW + 1;
+      ctx.lineCap = 'round';
+      ctx.globalAlpha = state.dashTime > 0 ? 0.85 : 0.55;
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawPony() {
+    const pony = state.pony;
+    const cfg = PONIES[state.selectedPony];
+    const blink = pony.blinkTimer < 0;
+    const invulnFlash = state.invulnTime > 0 && Math.floor(state.time * 16) % 2 === 0;
+
+    ctx.save();
+    ctx.translate(pony.x, pony.y);
+    ctx.rotate(pony.tilt);
+    if (invulnFlash) ctx.globalAlpha = 0.5;
+
+    // Dash sonic ring aura
+    if (state.dashTime > 0) {
+      ctx.save();
+      const pulse = 1 + Math.sin(state.time * 24) * 0.12;
+      ctx.beginPath();
+      ctx.arc(0, 0, 44 * pulse, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Shield bubble
+    if (state.shield) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(2, 0, 42, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(124, 232, 255, 0.22)';
+      ctx.fill();
+      ctx.strokeStyle = '#7ce8ff';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Flowing tail (extra long & silky for Fluttershy)
+    const wave = Math.sin(state.time * 10) * 5;
+    const tailLen = cfg.longMane ? 14 : 0;
+    cfg.mane.slice(0, 3).forEach((col, i) => {
+      ctx.beginPath();
+      ctx.moveTo(-22, 0 + i * 3);
+      ctx.bezierCurveTo(-40 - tailLen * 0.4, -10 + wave + i * 4, -50 - tailLen * 0.7, 15 - wave + i * 3, -60 - tailLen, 8 + wave * 0.7 + i * 3);
+      ctx.strokeStyle = col;
+      ctx.lineWidth = cfg.longMane ? 8.5 : 7;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    });
+
+    // Legs (gallop on ground, tucked glide in air)
+    const legSwing = pony.onGround ? Math.sin(pony.runPhase) * 9 : 4;
+    ctx.strokeStyle = cfg.outline;
+    ctx.fillStyle = cfg.body;
+    ctx.lineWidth = 2.6;
+
+    function drawLeg(lx, ly, angle) {
+      ctx.save();
+      ctx.translate(lx, ly);
+      ctx.rotate(angle);
+      ctx.beginPath();
+      ctx.roundRect(-4.5, 0, 9, 17, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    drawLeg(-14, 11, (-legSwing - 4) * 0.04);
+    drawLeg(10, 11, (legSwing + 4) * 0.04);
+
+    // Body
+    ctx.beginPath();
+    ctx.ellipse(-2, 5, 22, 14, 0, 0, Math.PI * 2);
+    ctx.fillStyle = cfg.body;
+    ctx.fill();
+    ctx.strokeStyle = cfg.outline;
+    ctx.lineWidth = 2.8;
+    ctx.stroke();
+
+    // Cutie mark on flank
+    ctx.save();
+    ctx.translate(-12, 5);
+    if (cfg.mark === 'bolt') {
+      ctx.beginPath();
+      ctx.moveTo(2, -6);
+      ctx.lineTo(-3, 1);
+      ctx.lineTo(1, 1);
+      ctx.lineTo(-2, 7);
+      ctx.strokeStyle = '#ffbe4f';
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+    } else if (cfg.mark === 'star') {
+      drawStar(0, 0, 5, 6.5, 3, '#ffe066', '#ffffff');
+    } else if (cfg.mark === 'butterfly') {
+      // Fluttershy's 3 iconic pink butterflies with teal bodies
+      const bPos = [[-3.5, -3.5], [3.5, -1.5], [-1, 4]];
+      bPos.forEach(([bx, by]) => {
+        ctx.fillStyle = '#ff8ec2';
+        ctx.beginPath();
+        ctx.ellipse(bx - 2, by - 1, 2.3, 1.7, -0.4, 0, Math.PI * 2);
+        ctx.ellipse(bx + 2, by - 1, 2.3, 1.7, 0.4, 0, Math.PI * 2);
+        ctx.ellipse(bx - 1.6, by + 1.4, 1.6, 1.3, 0.3, 0, Math.PI * 2);
+        ctx.ellipse(bx + 1.6, by + 1.4, 1.6, 1.3, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#2ba695';
+        ctx.beginPath();
+        ctx.ellipse(bx, by, 0.9, 2.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    } else {
+      ctx.fillStyle = '#ff63a5';
+      ctx.beginPath();
+      ctx.arc(-2.5, -1, 3, 0, Math.PI * 2);
+      ctx.arc(2.5, -1, 3, 0, Math.PI * 2);
+      ctx.moveTo(-5.2, 0.2);
+      ctx.lineTo(0, 6);
+      ctx.lineTo(5.2, 0.2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Neck & Head
+    ctx.beginPath();
+    ctx.ellipse(15, -10, 15, 14, -0.1, 0, Math.PI * 2);
+    ctx.fillStyle = cfg.body;
+    ctx.fill();
+    ctx.strokeStyle = cfg.outline;
+    ctx.lineWidth = 2.8;
+    ctx.stroke();
+
+    // Cute muzzle
+    ctx.beginPath();
+    ctx.ellipse(27, -7, 6.5, 5, 0.1, 0, Math.PI * 2);
+    ctx.fillStyle = cfg.body;
+    ctx.fill();
+    ctx.stroke();
+
+    // Ear
+    ctx.beginPath();
+    ctx.moveTo(5, -18);
+    ctx.lineTo(1, -30);
+    ctx.lineTo(13, -23);
+    ctx.closePath();
+    ctx.fillStyle = cfg.body;
+    ctx.fill();
+    ctx.stroke();
+
+    // Unicorn horn if alicorn
+    if (cfg.hasHorn) {
+      ctx.beginPath();
+      ctx.moveTo(19, -22);
+      ctx.lineTo(29, -35);
+      ctx.lineTo(25, -19);
+      ctx.closePath();
+      ctx.fillStyle = '#fff0a6';
+      ctx.fill();
+      ctx.strokeStyle = cfg.outline;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+    }
+
+    // Flowing Mane
+    cfg.mane.slice(0, 3).forEach((col, i) => {
+      ctx.beginPath();
+      ctx.moveTo(14 - i * 3, -23 + i * 2);
+      ctx.quadraticCurveTo(2 - i * 4, -28 + wave * 0.5 + i * 4, -10 - i * 3, -10 + i * 5);
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 6.5;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    });
+    // Forelock bangs (gentle sweeping side-fringe for Fluttershy)
+    ctx.beginPath();
+    if (cfg.longMane) {
+      ctx.moveTo(17, -23);
+      ctx.bezierCurveTo(28, -24, 30, -10, 18, 2);
+      ctx.lineWidth = 6.5;
+    } else {
+      ctx.moveTo(18, -23);
+      ctx.quadraticCurveTo(26, -24, 24, -15);
+      ctx.lineWidth = 5;
+    }
+    ctx.strokeStyle = cfg.mane[0];
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // Expressive MLP-style big eye
+    if (blink) {
+      ctx.beginPath();
+      ctx.arc(20, -11, 5, 0.2, Math.PI - 0.2);
+      ctx.strokeStyle = cfg.outline;
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.ellipse(20, -11, 5.2, 6.8, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(21.2, -11, 3.6, 5.2, 0, 0, Math.PI * 2);
+      ctx.fillStyle = cfg.eye;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(21.6, -11, 2.0, 3.0, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#1f1033';
+      ctx.fill();
+      // Eye sparkle
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(22.4, -13.5, 1.7, 0, Math.PI * 2);
+      ctx.arc(19.6, -8.5, 0.9, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Smile
+    ctx.beginPath();
+    ctx.arc(27, -5.5, 3, 0.2, Math.PI * 0.85);
+    ctx.strokeStyle = cfg.outline;
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    // Companion butterflies orbiting Fluttershy
+    if (cfg.mark === 'butterfly') {
+      for (let bi = 0; bi < 2; bi++) {
+        const ang = state.time * 3.4 + bi * Math.PI;
+        const bx = -10 + Math.cos(ang) * 32;
+        const by = -28 + Math.sin(ang * 1.4) * 10;
+        const wFlap = Math.abs(Math.sin(state.time * 16 + bi * 2)) * 4 + 2;
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.fillStyle = bi === 0 ? '#ff94c8' : '#ffe066';
+        ctx.beginPath();
+        ctx.ellipse(-3, 0, wFlap, 3.2, -0.3, 0, Math.PI * 2);
+        ctx.ellipse(3, 0, wFlap, 3.2, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // Animated flapping wing
+    const flapAngle = Math.sin(pony.wingPhase) * 0.65 - 0.25;
+    ctx.save();
+    ctx.translate(-1, 1);
+    ctx.rotate(flapAngle);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(-18, -22, -32, -8, -16, 6);
+    ctx.bezierCurveTo(-10, 10, -2, 8, 0, 0);
+    ctx.fillStyle = cfg.wing;
+    ctx.fill();
+    ctx.strokeStyle = cfg.outline;
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  function drawParticlesAndPopups() {
+    for (const pt of state.particles) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      if (pt.shape === 'star') {
+        drawStar(pt.x, pt.y, 4, pt.size * 1.4, pt.size * 0.55, pt.color);
+      } else {
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.fillStyle = pt.color;
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    for (const pop of state.popups) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, pop.life / pop.maxLife);
+      ctx.font = '800 15px "Inter", "PingFang SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#ffffff';
+      ctx.strokeText(pop.text, pop.x, pop.y);
+      ctx.fillStyle = pop.color;
+      ctx.fillText(pop.text, pop.x, pop.y);
+      ctx.restore();
+    }
+  }
+
+  function render() {
+    ctx.save();
+    if (state.shakeTime > 0) {
+      const mag = 6 * (state.shakeTime / 0.3);
+      ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+    }
+    drawSky();
+    drawPlatforms();
+    drawRainbowTrail();
+    drawItems();
+    drawHazards();
+    drawPony();
+    drawParticlesAndPopups();
+    ctx.restore();
+  }
+
+  function loop(ts) {
+    if (!lastTime) lastTime = ts;
+    const dt = Math.min(0.05, (ts - lastTime) / 1000);
+    lastTime = ts;
+    update(dt);
+    render();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function startLoop() {
+    if (rafId) cancelAnimationFrame(rafId);
+    lastTime = 0;
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function startGame() {
+    audio.ensure();
+    resetGame();
+    state.phase = 'playing';
+    startOverlay.classList.add('hidden');
+    pauseOverlay.classList.add('hidden');
+    overOverlay.classList.add('hidden');
+    audio.startBgm();
+  }
+
+  function togglePause() {
+    if (state.phase === 'playing') {
+      state.phase = 'paused';
+      state.holdingFly = false;
+      pauseOverlay.classList.remove('hidden');
+    } else if (state.phase === 'paused') {
+      state.phase = 'playing';
+      pauseOverlay.classList.add('hidden');
+    }
+  }
+
+  function toggleMute() {
+    audio.muted = !audio.muted;
+    btnMute.textContent = audio.muted ? '🔇' : '🔊';
+  }
+
+  function openMenu() {
+    state.phase = 'menu';
+    state.holdingFly = false;
+    audio.stopBgm();
+    pauseOverlay.classList.add('hidden');
+    overOverlay.classList.add('hidden');
+    startOverlay.classList.remove('hidden');
+    bestStartText.textContent = state.bestScore;
+  }
+
+  // Event listeners
+  document.getElementById('ponyGrid').addEventListener('click', (e) => {
+    const card = e.target.closest('.pony-card');
+    if (!card) return;
+    document.querySelectorAll('.pony-card').forEach(el => el.classList.remove('selected'));
+    card.classList.add('selected');
+    state.selectedPony = card.dataset.pony;
+    audio.tone(660, 0.1, 'triangle', 0.06, 880);
+  });
+
+  document.getElementById('btnStart').addEventListener('click', startGame);
+  document.getElementById('btnRestart').addEventListener('click', startGame);
+  document.getElementById('btnResume').addEventListener('click', togglePause);
+  document.getElementById('btnBackMenu').addEventListener('click', openMenu);
+  document.getElementById('btnChangePony').addEventListener('click', openMenu);
+  btnPause.addEventListener('click', togglePause);
+  btnMute.addEventListener('click', toggleMute);
+  btnDash.addEventListener('click', triggerDash);
+
+  // Fly button & canvas pointer input
+  function setFly(down) {
+    if (state.phase !== 'playing') return;
+    audio.ensure();
+    state.holdingFly = down;
+  }
+
+  btnFly.addEventListener('pointerdown', (e) => { e.preventDefault(); setFly(true); });
+  btnFly.addEventListener('pointerup', () => setFly(false));
+  btnFly.addEventListener('pointerleave', () => setFly(false));
+  btnFly.addEventListener('pointercancel', () => setFly(false));
+
+  canvas.addEventListener('pointerdown', (e) => { e.preventDefault(); setFly(true); });
+  window.addEventListener('pointerup', () => { state.holdingFly = false; });
+  window.addEventListener('pointercancel', () => { state.holdingFly = false; });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+      if (state.phase === 'playing') {
+        e.preventDefault();
+        state.holdingFly = true;
+      }
+    } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'ArrowRight' || e.code === 'KeyD') {
+      if (state.phase === 'playing') {
+        e.preventDefault();
+        triggerDash();
+      }
+    } else if (e.code === 'KeyP' || e.code === 'Escape') {
+      if (state.phase === 'playing' || state.phase === 'paused') togglePause();
+    } else if (e.code === 'KeyM') {
+      toggleMute();
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+      state.holdingFly = false;
+    }
+  });
+
+  window.addEventListener('resize', resize);
+  window.addEventListener('load', () => {
+    resize();
+    resetGame();
+    startLoop();
+  });
+})();
+</script>
+</body>
+</html>
